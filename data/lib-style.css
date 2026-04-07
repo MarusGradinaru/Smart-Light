@@ -1,0 +1,381 @@
+
+/*------------- Simple Rows -----------------------*/
+
+.row-title {
+  max-width: 500px; 
+  margin: 0px auto; 
+  display: flex; 
+  justify-content: space-around;    
+}
+
+.row {
+  max-width: 500px;
+  margin: 0 auto 18px auto;
+  display: flex;
+  align-items: center;
+}
+
+.row-label {
+  /* min-width: 150px;  */
+  margin-left: 3%;
+}
+
+.row-ctrls {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-right: 3%;
+}
+
+.row-ctrls::before {
+  content: '';
+  display: block;
+  width: 0;
+}
+
+
+/*------------- Option Selector --------------------*/
+
+.option-selector {
+  display: flex;
+}
+
+.option {
+  padding: 4px 6px;
+  background-color: #2c2c2c;
+  color: gray;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  border: 1px solid #3a3a3a;
+  user-select: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option:hover {
+  background-color: #353535;
+  border-color: #4DA6ff;
+  box-shadow: 
+    0 0 4px rgba(77,166,255,0.6),
+    0 0 10px rgba(77,166,255,0.4);
+  transform: translateY(-1px);
+  color: #DDD;
+}
+
+.option.selected {
+  background-color: #2c384e;
+  border-color: #4DA6ff;
+  color: yellow;
+  transform: translateY(-1px);
+}
+
+
+/*------------- Cool Input ------------------------*/
+
+.cool-input {
+  position: relative;
+}
+
+.cool-input .input {
+  width: 100px;
+  border: 1px solid #444;
+  border-radius: 0.6rem;
+  background: none;
+  padding: 0.5rem 0.5rem 0.25rem 0.5rem;
+  font-size: 1rem;
+  color: yellow;
+  transition: border 150ms cubic-bezier(0.4,0,0.2,1), box-shadow 150ms cubic-bezier(0.4,0,0.2,1);
+  text-align: center;
+}
+.cool-input input.invalid {
+  border-color: rgb(198, 7, 7);
+}
+
+.cool-input .user-label {
+  position: absolute;
+  color: #66b5ed57;
+  font-size: 1rem;
+  pointer-events: none;
+  left: 50%;
+  transform: translate(-50%, 0.5rem);
+  transition: 150ms cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap;
+}
+
+.cool-input .input:focus {
+  outline: none;
+  border: 1px solid #4DA6ff;
+  box-shadow: 
+    0 0 4px rgba(77,166,255,0.6),
+    0 0 10px rgba(77,166,255,0.4);
+}
+.cool-input .input:focus.invalid {
+  border-color: red;
+  box-shadow: 
+    0 0 4px rgba(255, 77, 77, 0.6),
+    0 0 10px rgba(255, 77, 77, 0.4);
+}
+
+.cool-input .input:focus ~ label, 
+.cool-input .input:valid ~ label {
+  transform: translate(-50%, -50%) scale(0.75);
+  background-color: #212121;
+  padding: 0 0.3em;
+  color: #AAA;
+}   
+.cool-input .input:valid.invalid ~ label {
+  color: red;
+}   
+
+.cool-input .input:focus ~ label {
+  color: #2098EE;
+}
+.cool-input .input:focus.invalid ~ label {
+  color: red;
+}
+
+
+/*------------------- Slider Bar ----------------------*/
+
+.mobile-slider-widget {
+  font-family: Arial, sans-serif;
+  touch-action: manipulation;
+  max-width: 500px; 
+  margin: 0 auto;
+}
+
+.mobile-slider-widget .slider-container {
+  margin: 20px 25px;
+}
+
+.mobile-slider-widget .slider-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: lightseagreen;
+}
+
+.mobile-slider-widget .slider-value {
+  font-weight: bold;
+  color: lightseagreen;
+  font-size: 18px;
+}
+
+.mobile-slider-widget .slider-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: linear-gradient(180deg, #333, #555);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/*
+.mobile-slider-widget .slider-track:focus {
+  background-color: #109010;
+}
+*/
+
+.mobile-slider-widget .slider-fill {
+  position: absolute;
+  height: 100%;
+  background: linear-gradient(90deg, #730, #FA0);
+  border-radius: 4px;
+  width: 0%;
+  pointer-events: none;
+}
+
+.mobile-slider-widget .slider-thumb {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 40% 40%, #ffff99, #ffcc00 40%, #F80);
+  border: 2px solid #F80;
+  border-radius: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  transition: transform 0.1s;
+  left: 0%;
+}
+
+.mobile-slider-widget .slider-thumb.at-min {
+  border: 2px solid #444;
+  background: radial-gradient(circle at 40% 40%, silver, #444);
+}
+
+.mobile-slider-widget .slider-thumb:active {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.mobile-slider-widget .slider-limits {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #777;
+}
+
+
+/*--------------- Toggle Switch ----------------------*/
+
+.switch {
+  font-size: 17px;
+  position: relative;
+  display: inline-block;
+  width: 3.5em;
+  height: 2em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  border: 2px solid gray;
+  border-radius: 50px;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 1.4em;
+  width: 1.4em;
+  left: 0.2em;
+  bottom: 0.2em;
+  background-color: gray;
+  border-radius: inherit;
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1);
+}
+
+.switch input:checked + .slider {
+  box-shadow: 0 0 20px rgba(241, 60, 40, 0.8);
+  border: 2px solid #F60;
+  background-color: #850;
+}
+
+.switch input:checked + .slider:before {
+  transform: translateX(1.5em);
+  background-color: yellow;
+}
+
+/*--------------- Status LED ----------------------*/
+
+.state-led {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  background-color: rgb(50, 50, 50);
+  border-radius: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgb(90, 90, 90);
+  box-shadow: 0px 0px 3px rgb(2, 2, 2) inset;
+  color: #EEE;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
+  text-align: center;
+}
+
+.state-led.red.on {
+  box-shadow: 0px 0px  1px rgb(255, 100, 100) inset,
+              0px 0px  2px rgb(255, 100, 100) inset,
+              0px 0px 10px rgb(255, 100, 100);
+  border: 2px solid rgb(255, 150, 150);
+  background-color: rgb(220, 70, 70);
+}
+
+.state-led.blue.on {
+  box-shadow: 0px 0px  1px rgb(100, 150, 255) inset,
+              0px 0px  2px rgb(100, 150, 255) inset,
+              0px 0px 10px rgb(100, 150, 255);
+  border: 2px solid rgb(150, 180, 255);
+  background-color: rgb(70, 100, 220);
+}
+
+
+/*--------------- Modern Button ----------------------*/
+
+.modern_btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100px;
+  height: 30px;
+  margin: 6px;
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  background-color: #4a5568;
+  box-shadow:
+    rgba(0, 0, 0, 0.7) 4px 4px 6px,                    /* external shadow     */
+    rgba(255,255,255,0.12) 1.5px 1.5px 2px 0px inset,  /* highlight up-left   */
+    rgba(0, 0, 0, 0.5) -2px -2px 6px 0px inset;        /* deepness down-right */
+  cursor: pointer;
+  font-family: Arial;
+  font-weight: bold;
+  transition: 0.15s ease-in-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.modern_btn.mobil { height: 34px; }
+
+.modern_btn.red { background-color: #882020; }
+.modern_btn.green { background-color: #107810; }
+
+.modern_txt {
+  color: #e2e8f0;
+  padding-top: 7px;
+  letter-spacing: 0.5px;
+  font-size: 11.5px;
+  text-shadow: 0 1.5px 2.5px rgba(0,0,0,0.8);
+  transition: 0.15s ease-in-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.modern_txt.mobil { padding-top: 8.5px; font-size: 13px; }
+
+.modern_btn:hover {
+  background-color: #5a6a82;
+  box-shadow:
+    rgba(0, 0, 0, 0.7) 4px 4px 6px,
+    rgba(255,255,255,0.22) 1.5px 1.5px 3px 0px inset,
+    rgba(0, 0, 0, 0.4) -2px -2px 6px 0px inset,
+    0 0 8px rgba(100, 160, 255, 0.25);
+  }
+.modern_btn.red:hover { background-color: #A02020; }
+.modern_btn.green:hover { background-color: #109010; }
+
+.modern_btn:hover .modern_txt {
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(150, 200, 255, 0.5);
+}
+
+.modern_btn:active {
+  box-shadow:
+    rgba(0, 0, 0, 0.7) 0px 0px 0px,
+    inset 1px 1px 5px rgba(0,0,0,0.8),
+    rgba(0, 0, 0, 0.5) -1px -1px 4px 0px inset;
+  background-color: #3d4a5c;
+}
+
+.modern_btn:active .modern_txt {
+  transform: translateY(0.5px);
+  color: #cbd5e0;
+}
+
+

@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Smart Light</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="./favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="./lib-style.css">
+
+    <style>
+      @font-face {
+        font-family: "Roboto";
+        font-style: normal;
+        font-weight: 400;
+        src: url("./robo-reg.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Next Rounded";
+        font-style: normal;
+        font-weight: 400;
+        src: url("./next-rnd-bold.woff2") format("woff2");
+      }
+      #title { font-family: "Next Rounded", sans-serif; font-size: 28px; text-align: center;}
+
+      .std-inp {
+        font-size: 16px;
+        box-sizing: border-box;
+        padding: 2px 6px;
+      }
+
+      .sum-lab {
+        padding: 3px 0 3px 8px;
+        text-align: left;
+        border: 1px solid #333;
+        background-color: #262626;
+      }
+      .sum-val {
+        width: 120px;
+        text-align: center;
+        border: 1px solid #333;
+        background-color: #262626;
+      }
+
+      .title-with-checkbox {
+        color: #0A0;
+        display: inline-flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .main-panel {
+        width: 98%; 
+        font-size: 18px; 
+        border: 1.5px solid #383838; 
+        border-radius: 14px;
+        background-color: #212121; 
+        margin: 12px auto; 
+      }
+
+      .hide { display: none; }
+
+
+      /*------------- Checkbox ------------------------*/
+
+      .checkbox-wrapper-12 {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        --checkbox-color: #14A;
+      }
+      .checkbox-wrapper-12 > svg {
+        position: absolute;
+        top: -130%;
+        left: -170%;
+        width: 110px;
+        pointer-events: none;
+      }
+      .checkbox-wrapper-12 * {
+        box-sizing: border-box;
+      }
+      .checkbox-wrapper-12 input[type="checkbox"] {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        -webkit-tap-highlight-color: transparent;
+        cursor: pointer;
+        margin: 0;
+      }
+      .checkbox-wrapper-12 input[type="checkbox"]:focus {
+        outline: 0;
+      }
+      .checkbox-wrapper-12 .cbx {
+        width: 24px;
+        height: 24px;
+      }
+      .checkbox-wrapper-12 .cbx input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        border: 2px solid #bfbfc0;
+        border-radius: 50%;
+      }
+      .checkbox-wrapper-12 .cbx label {
+        width: 24px;
+        height: 24px;
+        background: none;
+        border-radius: 50%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        -webkit-filter: url("#goo-12");
+        filter: url("#goo-12");
+        transform: trasnlate3d(0, 0, 0);
+        pointer-events: none;
+      }
+      .checkbox-wrapper-12 .checkbox-label {
+        cursor: pointer;
+      }
+      .checkbox-wrapper-12 .cbx svg {
+        position: absolute;
+        top: 5px;
+        left: 4px;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .checkbox-wrapper-12 .cbx svg path {
+        stroke: #fff;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 19;
+        stroke-dashoffset: 19;
+        transition: stroke-dashoffset 0.3s ease;
+        transition-delay: 0.2s;
+      }
+      .checkbox-wrapper-12 .cbx input:checked + label {
+        animation: splash-12 0.6s ease forwards;
+      }
+      .checkbox-wrapper-12 .cbx input.no-animate:checked + label {
+        animation: none;
+        background: var(--checkbox-color);
+      }
+      .checkbox-wrapper-12 .cbx input:checked + label + svg path {
+        stroke-dashoffset: 0;
+      }
+      .checkbox-wrapper-12 .cbx input.no-animate:checked + label + svg path {
+        transition: none;
+      }
+      @keyframes splash-12 {
+        40% {
+          background: var(--checkbox-color);
+          box-shadow: 0 -18px 0 -8px var(--checkbox-color), 16px -8px 0 -8px var(--checkbox-color), 16px 8px 0 -8px var(--checkbox-color), 0 18px 0 -8px var(--checkbox-color), -16px 8px 0 -8px var(--checkbox-color), -16px -8px 0 -8px var(--checkbox-color);
+        }
+        100% {
+          background: var(--checkbox-color);
+          box-shadow: 0 -36px 0 -10px transparent, 32px -16px 0 -10px transparent, 32px 16px 0 -10px transparent, 0 36px 0 -10px transparent, -32px 16px 0 -10px transparent, -32px -16px 0 -10px transparent;
+        }
+      }
+
+    </style>
+  </head>
+
+  <body style="background-color: black; font-family: Arial, sans-serif; color: lemonchiffon;">
+
+    <!------------------ Manual Control --------------------->
+
+    <div class="main-panel">
+
+      <h2 id="title" style="color: #0A0;">Manual Control</h2>
+
+      <div class="mobile-slider-widget">
+        <div class="slider-container">
+          <div class="slider-label">
+            <span id="lled-lab">Left light brightness:</span>
+            <span class="slider-value" id="left_val">0</span>
+          </div>
+          <div class="slider-track" id="left_slide" tabindex="1">
+            <div class="slider-fill" id="fill1"></div>
+            <div class="slider-thumb at-min" id="thumb1"></div>
+          </div>
+          <div class="slider-limits">
+            <span>OFF</span>
+            <span>FULL ON</span>
+          </div>
+        </div>
+        <div class="slider-container">
+          <div class="slider-label">
+            <span id="rled-lab">Right light brightness:</span>
+            <span class="slider-value" id="right_val">0</span>
+          </div>
+          <div class="slider-track" id="right_slide" tabindex="0">
+            <div class="slider-fill" id="fill2"></div>
+            <div class="slider-thumb at-min" id="thumb2"></div>
+          </div>
+          <div class="slider-limits">
+            <span>OFF</span>
+            <span>FULL ON</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="max-width: 500px; margin: 0px auto 30px auto; display: flex; justify-content: space-around;">
+
+        <div class="checkbox-wrapper-12">
+          <div class="cbx">
+            <input id="cbx-both" type="checkbox">
+            <label for="cbx-both"></label>
+            <svg width="15" height="14" viewbox="0 0 15 14" fill="none">
+              <path d="M2 8.36364L6.23077 12L13 2"></path>
+            </svg>
+          </div>
+          <label for="cbx-both" class="checkbox-label">Adjust together</label>
+        </div>
+
+        <div class="checkbox-wrapper-12">
+          <div class="cbx">
+            <input id="cbx-fine" type="checkbox">
+            <label for="cbx-fine"></label>
+            <svg width="15" height="14" viewbox="0 0 15 14" fill="none">
+              <path d="M2 8.36364L6.23077 12L13 2"></path>
+            </svg>
+          </div>
+          <label for="cbx-fine" class="checkbox-label">Use fine steps</label>
+        </div>
+
+      </div>
+
+      <div style="max-width: 500px; margin: 0px auto 30px auto; display: flex; justify-content: space-around;">
+        <label class="switch"><input id="lswitch" type="checkbox"><span class="slider"></span></label>
+        <label class="switch"><input id="rswitch" type="checkbox"><span class="slider"></span></label>
+      </div>
+
+    </div>
+
+    <!------------------ Automatic Control ----------------------->
+
+    <div class="main-panel" id="auto-ctrl">
+
+      <div class="row-title">
+        <h2 id="title" class="title-with-checkbox" style="margin-bottom: 30px;">Automatic Control
+          <div class="checkbox-wrapper-12" style="--checkbox-color: darkgreen;">
+            <div class="cbx">
+              <input id="cbx-auto" type="checkbox">
+              <label for="cbx-auto"></label>
+              <svg width="15" height="14" viewbox="0 0 15 14" fill="none">
+                <path d="M2 8.36364L6.23077 12L13 2"></path>
+              </svg>
+            </div>
+          </div>
+        </h2>
+      </div>
+
+      <div class="row">
+        <div class="row-label" style="min-width: 145px;">Ambient enable :</div>
+        <div class="row-ctrls">
+          <div class="cool-input">
+            <input id="amb-on" required type="text" inputmode="numeric" maxlength="6" autocomplete="off"
+              class="input" style="width: 70px;">
+            <label class="user-label">on (lux)</label>
+          </div>
+          <div class="cool-input">
+            <input id="amb-off" required type="text" inputmode="numeric" maxlength="6" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">off (lux)</label>
+          </div>
+        </div>  
+      </div>
+
+      <div class="row">
+        <div class="row-label" style="min-width: 145px;">Left light levels :</div>
+        <div class="row-ctrls">
+          <div class="cool-input">
+            <input id="lll-max" required type="text" inputmode="numeric" maxlength="5" autocomplete="off"
+              class="input" style="width: 70px;">
+            <label class="user-label">max</label>
+          </div>
+          <div class="cool-input">
+            <input id="lll-dim" required type="text" inputmode="numeric" maxlength="5" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">dimmed</label>
+          </div>
+        </div>  
+      </div>      
+
+      <div class="row">
+        <div class="row-label" style="min-width: 145px;">Right light levels :</div>
+        <div class="row-ctrls">
+          <div class="cool-input">
+            <input id="rll-max" required type="text" inputmode="numeric" maxlength="5" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">max</label>
+          </div>
+          <div class="cool-input">
+            <input id="rll-dim" required type="text" inputmode="numeric" maxlength="5" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">dimmed</label>
+          </div>
+        </div>  
+      </div>    
+      
+      <div class="row">
+        <div class="row-label" style="min-width: 145px;">Transition time :</div>
+        <div class="row-ctrls">
+          <div class="cool-input">
+            <input id="tr-rise" required type="text" inputmode="numeric" maxlength="6" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">rise (s)</label>
+          </div>
+          <div class="cool-input">
+            <input id="tr-fall" required type="text" inputmode="numeric" maxlength="6" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">fall (s)</label>
+          </div>
+        </div>  
+      </div>          
+
+      <div style="margin-bottom: 30px;"></div>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <div class="row-label">Motion trigger :</div>
+        <div class="row-ctrls option-selector" data-group="motion">
+          <div class="option" data-value="0">None</div>
+          <div class="option" data-value="1">Single</div>
+          <div class="option" data-value="2">Dual</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom: 14px;">
+        <div class="row-label">Live PIR detection cells :</div>
+        <div class="row-ctrls">
+          <div class="state-led red" id="red_led">DP</div>
+          <div class="state-led blue" id="blue_led">DN</div>
+        </div>  
+      </div>
+
+      <div class="row">
+        <div class="row-label">Dimm after no movement, in :</div>
+        <div class="row-ctrls">
+          <div class="cool-input">
+            <input id="no-move" required type="text" inputmode="numeric" maxlength="6" autocomplete="off" 
+              class="input" style="width: 70px;">
+            <label class="user-label">seconds</label>
+          </div>
+        </div>  
+      </div>      
+
+      <div id="auto-btns" class="row hide" style="margin-top: 25px; margin-bottom: -5px; justify-content: center; gap: 20px;">
+        <button id="btn_apply"  class="modern_btn green"> <span id="txt_apply"  class="modern_txt">APPLY</span></button>
+        <button id="btn_cancel" class="modern_btn red">   <span id="txt_cancel" class="modern_txt">CANCEL</span></button>
+      </div>
+
+      <div style="margin-bottom: 30px;"></div>
+    </div>
+
+    <!------------------ Status and Info Panel --------------------->
+
+    <div class="main-panel">
+
+      <div style="max-width: 500px; margin: 0px auto; display: flex; justify-content: space-around;">
+      <h2 id="title" class="title-with-checkbox" style="margin-bottom: 10px;">Live Status
+        <div class="checkbox-wrapper-12" style="--checkbox-color: darkgreen;">
+          <div class="cbx">
+            <input id="cbx-stat" type="checkbox" checked>
+            <label for="cbx-stat"></label>
+            <svg width="15" height="14" viewbox="0 0 15 14" fill="none">
+              <path d="M2 8.36364L6.23077 12L13 2"></path>
+            </svg>
+          </div>
+        </div>
+      </h2> </div>
+
+      <div style="max-width: 500px; margin: 0px auto; display: flex; justify-content: space-around; align-items: center;">
+      <table style="width: 94%; background-color: #212121; border-collapse: collapse;
+        border: 1px solid; text-align: center; font-family: Roboto; font-size: 16px; margin-bottom: 0px;">
+        <tr> <td class="sum-lab">Ambient Light Level:</td>   <td class="sum-val" id="light">–</td> </tr>
+        <tr> <td class="sum-lab">Left LED Temperature:</td>  <td class="sum-val" id="tcob1">–</td> </tr>
+        <tr> <td class="sum-lab">Right LED Temperature:</td> <td class="sum-val" id="tcob2">–</td> </tr>
+        <tr> <td class="sum-lab">Case Temperature:</td>      <td class="sum-val" id="bmtmp">–</td> </tr>
+        <tr> <td class="sum-lab">Case Humidity:</td>         <td class="sum-val" id="bmhum">–</td> </tr>
+        <tr> <td class="sum-lab">Case Pressure:</td>         <td class="sum-val" id="bmpres">–</td> </tr>
+        <tr> <td class="sum-lab">ESP32 WiFi RSSI:</td>       <td class="sum-val" id="rssi">–</td> </tr>
+        <tr> <td class="sum-lab">ESP32 Uptime:</td>          <td class="sum-val" id="uptime">–</td> </tr>
+      </table>
+      </div>
+
+      <h2 id="title" style="color: #0A0; margin-bottom: 10px;">System Status</h2>
+
+      <div style="max-width: 500px; margin: 0px auto 0px auto; display: flex; justify-content: space-around; align-items: center;">
+      <table style="width: 94%; background-color: #212121; border-collapse: collapse;
+        border: 1px solid; text-align: center; font-family: Roboto; font-size: 16px; margin-bottom: 10px;">
+        <tr> <td class="sum-lab">Firmware version:</td>       <td class="sum-val" id="fw_ver">–</td> </tr>
+        <tr> <td class="sum-lab">Web Interface version:</td>  <td class="sum-val" id="web_ver">v1.0.0</td> </tr>
+        <tr> <td class="sum-lab">Firmware status:</td>        <td class="sum-val" id="fw_stat">–</td> </tr>
+        <tr> <td class="sum-lab">OTA Service status:</td>     <td class="sum-val" id="ota_stat">–</td> </tr>
+        <tr> <td class="sum-lab">ESP32 Server status:</td>    <td class="sum-val" id="conn_esp">–</td> </tr>
+        <tr> <td class="sum-lab">Debug Server status:</td>    <td class="sum-val" id="conn_prox">–</td> </tr>
+      </table>
+      </div>
+
+      <div style="margin-bottom: 20px"></div>
+
+    </div>
+
+    <!------------------ Debug Console -------------------------------->
+
+    <div id="debug-cons" class="main-panel">
+      <h2 id="title" style="color:rgb(190, 79, 0); margin: 20px 0px;">Debug Console</h2>
+
+
+      <div style="max-width: 500px; margin: 4px auto 7px auto; display: flex; flex-wrap: wrap; 
+          justify-content: space-around;">      
+        <button id="btn_validate" class="modern_btn"><span id="txt_validate" class="modern_txt">VALIDATE</span></button>
+        <button id="btn_rollback" class="modern_btn"><span id="txt_rollback" class="modern_txt">ROLLBACK</span></button>
+        <button id="btn_restart"  class="modern_btn"><span id="txt_restart"  class="modern_txt">RESTART</span></button>
+      </div>
+
+      <div style="max-width: 500px; margin: 4px auto 10px auto; display: flex; flex-wrap: wrap; 
+          justify-content: space-around;">      
+        <button id="btn_start"    class="modern_btn"><span id="txt_start"    class="modern_txt">OTA START</span></button>
+        <button id="btn_stop"     class="modern_btn"><span id="txt_stop"     class="modern_txt">OTA STOP</span></button>
+        <button id="btn_log_tg"   class="modern_btn"><span id="txt_log_tg"   class="modern_txt">OPEN LOG</span></button>
+      </div>
+
+      <div id="log_div" class="hide">
+        <span id="log_stat" style="max-width: 500px; display: flex; margin: 0 auto; justify-content: center; 
+          padding: 6px 0px; color: yellow; background-color: #241913; font-size: 14px;">
+          Status: Connecting to debug proxy server...</span>
+        <textarea id="dlog" rows="26" readonly style="width: 100%; max-width: 500px; display: flex; margin: 0 auto;
+          box-sizing: border-box; resize: none; border: 0; padding: 8px 8px; font-family: Roboto; font-size: 14px; 
+          background-color: #161616; color: lime;"></textarea>
+        <div style="max-width: 500px; margin: 6px auto 10px auto; display: flex; flex-wrap: wrap; 
+            justify-content: space-around;">
+          <button id="btn_logsave" class="modern_btn green"><span id="txt_logsave" class="modern_txt">SAVE LOG</span></button>
+          <button id="btn_wlog"    class="modern_btn">      <span id="txt_wlog"    class="modern_txt">REQUEST</span></button>
+          <button id="btn_logclr"  class="modern_btn red">  <span id="txt_logclr"  class="modern_txt">CLEAR LOG</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!------------------------------------------------------------>
+
+    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" style="position:absolute; width:0; height:0; overflow:hidden;">
+      <defs>
+        <filter id="goo-12">
+          <fegaussianblur in="SourceGraphic" stddeviation="4" result="blur"></fegaussianblur>
+          <fecolormatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -7" result="goo-12"></fecolormatrix>
+          <feblend in="SourceGraphic" in2="goo-12"></feblend>
+        </filter>
+      </defs>
+    </svg>  
+
+    <!------------------------------------------------------------>
+
+    <script type="module">
+      import { BinaryReader, BinaryWriter, MobileSlider, WebSocketCli } from "./lib-code.js";
+
+      const SmartLightIP = "192.168.0.35";  // set an IP for ESP32, in your router DHCP, and use it here 
+
+      const pir1DP_OFF   = 21;
+      const pir1DP_ON    = 21 | 0x80;
+      const pir1DN_OFF   = 19;
+      const pir1DN_ON    = 19 | 0x80;
+
+      const minLight     = 0;
+      const maxLight     = 1000;
+      const lightStep    = 100;
+
+      const lgDef        = 0xFFFF;
+
+      // websocket commands: both ways
+      const cmdAlive     = 0x1881;
+      const cmdSetCobs   = 0x5C0B;  // + [2:Left-Cob] [2:Right-Cob]
+      const cmdCbxBoth   = 0x824E;  // + [Adj both sliders: 1 = true, 0 = false]
+      const cmdCbxFine   = 0x1A57;  // + [Use fine steps: 1 = true, 0 = false]
+      const cmdCbxAuto   = 0x26EC;  // + [Auto enabled: 1 = true, 0 = false]
+      const cmdCfgLAuto  = 0xD936;  // + [][...auto light cfg...][]  /  send empty to ask for
+
+      // websocket commands: from ESP32 to This Page
+      const cmdPirEvt    = 0xA58C;  // + [PIR state ID]
+      const cmdLiveInfo  = 0x6D29;  // + [][...live info...][]
+      const cmdCfgLMan   = 0xB3C5;  // + [][...manual light cfg...][]
+      const cmdSysStat   = 0x9D43;  // + [][...sys status...][]
+
+      // websocket commands: from This Page to ESP32
+      const cmdRestart   = 0x3B91;
+      const cmdValidate  = 0xC7A2;
+      const cmdRollback  = 0x5ED4;
+      const cmdOtaStart  = 0xF11F;
+      const cmdOtaStop   = 0xF00F;
+      const cmdResetWLog = 0xE2B8;
+      const cmdSetStat   = 0x475A;  // + [Enabled: 1 = true, 0 = false]
+
+      const maxLightLux  = 120000;  // [UInt ] lux
+      const maxTrRise    = 60.0;    // [Float] seconds
+      const maxTrFall    = 300.0;   // [Float] seconds
+      const minNoMove    = 10;      // [UInt ] seconds
+      const maxNoMove    = 3600;    // [UInt ] seconds
+      const bsCfgLAuto   = 2 + 1 + 4 + 4 + 2 + 2 + 2 + 2 + 4 + 4 + 1 + 2;
+
+      const cbxBoth      = document.getElementById("cbx-both");
+      const cbxFine      = document.getElementById("cbx-fine");
+      const LSwitch      = document.getElementById("lswitch");
+      const RSwitch      = document.getElementById("rswitch");
+      const leftVal      = document.getElementById("left_val");
+      const rightVal     = document.getElementById("right_val");
+
+      const cbxAuto      = document.getElementById("cbx-auto");
+      const inAmbOn      = document.getElementById("amb-on");
+      const inAmbOff     = document.getElementById("amb-off");
+      const inLLLMax     = document.getElementById("lll-max");
+      const inLLLDim     = document.getElementById("lll-dim");
+      const inRLLMax     = document.getElementById("rll-max");
+      const inRLLDim     = document.getElementById("rll-dim");
+      const inTransRise  = document.getElementById("tr-rise");
+      const inTransFall  = document.getElementById("tr-fall");
+      const inNoMove     = document.getElementById("no-move");
+      const bAutoApply   = document.getElementById("btn_apply");
+      const bAutoCancel  = document.getElementById("btn_cancel");
+
+      const statTCob1    = document.getElementById("tcob1");
+      const statTCob2    = document.getElementById("tcob2");
+      const statLight    = document.getElementById("light");
+      const statBmTmp    = document.getElementById("bmtmp");
+      const statBmHum    = document.getElementById("bmhum");
+      const statBmPres   = document.getElementById("bmpres");
+      const statRssi     = document.getElementById("rssi");
+      const statUptime   = document.getElementById("uptime");
+      const connEsp32    = document.getElementById("conn_esp");
+      const connProxy    = document.getElementById("conn_prox");
+
+      const debugCons    = document.getElementById("debug-cons");
+      const debugDiv     = document.getElementById("log_div");
+      const btnLogToggle = document.getElementById("btn_log_tg");
+      const txtLogToggle = document.getElementById("txt_log_tg");
+      const proxyStat    = document.getElementById("log_stat");
+      const debugLog     = document.getElementById("dlog");
+
+      const cbxStat      = document.getElementById("cbx-stat");
+
+      function isMobileDevice() {
+        //console.log(navigator.userAgent);
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      }
+
+      function triggerHapticFeedback() {
+        if ("vibrate" in navigator) navigator.vibrate(30);
+        else console.log("Vibration API is not available on this device.");
+      }
+
+      function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      function setLedState(id, state) {
+        const led = document.getElementById(id);
+        if (state) led.classList.add('on');
+          else led.classList.remove('on');
+      }
+
+      function showError(msg) {
+        Swal.fire({
+          toast: true,
+          position: 'bottom',
+          background: '#283232',
+          icon: 'error',
+          iconColor: '#C20',
+          text: msg,
+          color: '#FF0',
+          showConfirmButton: false,
+          timer: 4000,
+          theme: 'dark'
+        });
+      }      
+
+      //------- The Portal ----------------------------------------------
+
+      console.log("Page host:", window.location.hostname);
+      let url; if (window.location.hostname.toLowerCase().includes("localhost")) 
+        url = `ws://${SmartLightIP}/portal`; else url = `ws://${window.location.hostname}/portal`; 
+
+      const ThePortal = new WebSocketCli("Portal", url, cmdAlive, {
+        onOpen() {
+          connEsp32.innerText = "connected";
+          StatusEnabled(cbxStat.checked);
+        },
+
+        onClose() {
+          StatusEnabled(false);
+          connEsp32.innerText = "–";
+        },
+
+        onBinary(cmdCode, arrayBuff) {
+          switch (cmdCode) {
+            case cmdSetCobs: if (arrayBuff.byteLength >= 6) {
+              const buff = new Uint8Array(arrayBuff);
+              const newLLight = buff[2] | (buff[3] << 8);
+              const newRLight = buff[4] | (buff[5] << 8);
+              //console.log(newLLight, newRLight);
+              if (newLLight != lgDef) { lastLLight = newLLight; sliderLC.setValue(lastLLight, true); }
+              if (newRLight != lgDef) { lastRLight = newRLight; sliderRC.setValue(lastRLight, true); }
+            } break;
+
+            case cmdCbxBoth: if (arrayBuff.byteLength >= 3) {
+              const buff = new Uint8Array(arrayBuff);
+              cbxBoth.checked = buff[2] > 0;
+            } break;
+
+            case cmdCbxFine: if (arrayBuff.byteLength >= 3) {
+              const buff = new Uint8Array(arrayBuff);
+              cbxFine.checked = buff[2] > 0;
+              if (cbxFine.checked) {
+                sliderLC.setStep(1, true);
+                sliderRC.setStep(1, true);
+              } else {
+                sliderLC.setStep(lightStep, true);
+                sliderRC.setStep(lightStep, true);
+              }
+            } break;            
+
+            case cmdCfgLMan: {
+              const Data = new BinaryReader(arrayBuff, 2);
+              lastLLight = Data.readUint16(); lastRLight = Data.readUint16();
+              cbxBoth.checked = Data.readBool(); cbxFine.checked = Data.readBool();
+              if (cbxFine.checked) {
+                sliderLC.setStep(1); 
+                sliderRC.setStep(1);
+                sliderLC.setValue(lastLLight, true);
+                sliderRC.setValue(lastRLight, true);
+              } else {
+                sliderLC.setStep(lightStep);
+                sliderRC.setStep(lightStep);
+                sliderLC.setValue(lastLLight, true);
+                sliderRC.setValue(lastRLight, true);
+              }
+            } break;     
+            
+            case cmdCbxAuto: if (arrayBuff.byteLength >= 3) {
+              const buff = new Uint8Array(arrayBuff);
+              cbxAuto.checked = buff[2] > 0;
+            } break;
+
+            case cmdCfgLAuto: if (acceptLAuto) {
+              const Data = new BinaryReader(arrayBuff, 2);
+              cbxAuto.checked = Data.readBool();   
+              inAmbOn.value = Data.readUint32(); inAmbOff.value = Data.readUint32();
+              inLLLMax.value = Data.readUint16()/10; inLLLDim.value = Data.readUint16()/10;
+              inRLLMax.value = Data.readUint16()/10; inRLLDim.value = Data.readUint16()/10;
+              inTransRise.value = parseFloat(Data.readFloat32().toFixed(3)); 
+              inTransFall.value = parseFloat(Data.readFloat32().toFixed(3));
+              setOption("motion", Data.readUint8().toFixed(0));
+              inNoMove.value = Data.readUint16();
+              exitAutoEdit();
+            } break;            
+
+            case cmdPirEvt: if (arrayBuff.byteLength >= 3) {
+              const buff = new Uint8Array(arrayBuff);
+              switch (buff[2]) {
+                case pir1DP_OFF: setLedState("red_led",  false); break;
+                case pir1DP_ON:  setLedState("red_led",  true);  break;
+                case pir1DN_OFF: setLedState("blue_led", false); break;
+                case pir1DN_ON:  setLedState("blue_led", true);  break;
+              }
+            } break;
+
+            case cmdLiveInfo: {
+              const Data = new BinaryReader(arrayBuff, 2);
+              statDisplayed = true; statDoClear = false;
+              statTCob1.innerText  = Data.readFloat32().toFixed(2) + " °C";
+              statTCob2.innerText  = Data.readFloat32().toFixed(2) + " °C";
+              statLight.innerText  = Data.readFloat32().toFixed(2) + " lux";
+              statBmTmp.innerText  = Data.readFloat32().toFixed(2) + " °C";
+              statBmHum.innerText  = Data.readFloat32().toFixed(2) + " %";
+              statBmPres.innerText = Data.readFloat32().toFixed(2) + " mb";
+              statRssi.innerText   = Data.readInt8().toFixed(0)    + " dBm";
+              statUptime.innerText = Data.readStr8();
+            } break;
+
+            case cmdSysStat: {
+              const Data = new BinaryReader(arrayBuff, 2);
+              document.getElementById("ota_stat").innerText = Data.readBool() ? "active" : "–";
+              const cts = Data.readUint8(), dts = Data.readUint8();
+              if (cts > dts) document.getElementById("fw_stat").innerText = "stable";
+                else document.getElementById("fw_stat").innerText = `test ${cts}/${dts}`;
+              document.getElementById("fw_ver").innerText = Data.readStr8();
+            } break;
+
+          }
+        }
+      });
+
+      function SendCommandCode(cmd) { triggerHapticFeedback(); ThePortal.sendCmd(cmd); }
+
+
+      //---------- Debug Console and Log WebSocket ---------------------------
+
+      function logMessage(msg) {
+        if (debugLog.value.length > 0 && !debugLog.value.endsWith("\n")) debugLog.value += "\n";
+        debugLog.value += msg + "\n";
+        debugLog.scrollTop = debugLog.scrollHeight;
+      }
+
+      function logNewConnection() {
+        const now = new Date();
+        const time = now.toLocaleTimeString("ro-RO");
+        const date = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+        const timestamp = `${time}, ${date}`;
+        if (debugLog.value.length > 0) debugLog.value += "\n";
+        logMessage(`-------- Connection: ${timestamp} --------\n`);
+      }
+
+      const wsDebug = new WebSocketCli("Debug", "ws://192.168.0.20:9010", cmdAlive, {
+        protocol: "debug",
+
+        onOpen() {
+          connProxy.innerText = "connected";
+          proxyStat.style.display = "none";
+          logNewConnection();
+        },
+
+        onClose() {
+          proxyStat.style.display = "flex";
+          connProxy.innerText = "–";
+        },
+
+        onText(text) {
+          debugLog.value += text;
+          debugLog.scrollTop = debugLog.scrollHeight;
+        }
+      });
+
+      function setupDebugLog() {
+        if (debugDiv.classList.contains("hide")) {
+          // Log was closed
+          wsDebug.close();
+          txtLogToggle.innerText = "OPEN LOG";
+        } else {
+          // Log was opened
+          txtLogToggle.innerText = "CLOSE LOG";
+          debugCons.scrollIntoView({ behavior: "smooth", block: "start" });
+          wsDebug.open();
+        }
+      }
+
+      function SetDebugLog(state) {
+        if (state) debugDiv.classList.remove("hide"); else debugDiv.classList.add("hide");
+        setupDebugLog();
+      }
+
+      function logSave() {
+        triggerHapticFeedback();
+        const logText = debugLog.value;
+        const blob = new Blob([logText], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const now = new Date();
+        const timestamp = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`
+          + `-${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}.${String(now.getSeconds()).padStart(2,'0')}`;
+        const fname = `Smart Light debug log [${timestamp}].txt`;
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fname;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function logClear() {
+        triggerHapticFeedback();
+        debugLog.value = "";
+      }
+
+
+      // ----------- Live Status ----------------------
+
+      let statDisplayed, statDoClear, clrStatTimer;
+
+      function onCbxStatChanged() {
+        triggerHapticFeedback();
+        StatusEnabled(cbxStat.checked);
+        localStorage.setItem("cbxStat", cbxStat.checked);
+      }
+
+      async function StatusEnabled(state) {
+        if (state) {
+          clearStatus(); statDoClear = true;
+          sendStatRequest(true); SetStatTimer(true);
+        } else {
+          sendStatRequest(false); SetStatTimer(false);
+          await sleep(100); clearStatus();
+        }
+      }
+
+      function SetStatTimer(state, forced = false) {
+        if (clrStatTimer !== null) { clearInterval(clrStatTimer); clrStatTimer = null; }
+        if (state && (ThePortal.readyState === WebSocket.OPEN || forced))
+          clrStatTimer = setInterval(onClrStatTimer, 4500);
+      }
+
+      function sendStatRequest(state) {
+        if (ThePortal.readyState !== WebSocket.OPEN) return;
+        const buffer = new Uint8Array(3);
+        buffer[0] = cmdSetStat & 0xFF;
+        buffer[1] = (cmdSetStat >> 8) & 0xFF;
+        buffer[2] = state ? 0x01 : 0x00;
+        ThePortal.send(buffer);
+      }
+
+      function onClrStatTimer() {
+        if (statDisplayed && statDoClear) clearStatus();
+        statDoClear = true;
+      }
+
+      function clearStatus() {
+        statTCob1.innerText  = "–"; statTCob2.innerText  = "–";
+        statLight.innerText  = "–"; statBmTmp.innerText  = "–";
+        statBmHum.innerText  = "–"; statBmPres.innerText = "–";
+        statRssi.innerText   = "–"; statUptime.innerText = "–";
+        statDisplayed = false;
+      }
+
+
+      //------- Light Sliders -------------------------------------------------
+
+      let lastLLight = 0; let lastRLight = 0;
+      const setCobBuff = new Uint8Array(6);
+      setCobBuff[0] = cmdSetCobs & 0xFF; setCobBuff[1] = (cmdSetCobs >> 8) & 0xFF;
+
+      function sendCobLight(LLight, RLight) {
+        try {
+          if (LLight == lastLLight) LLight = lgDef; else lastLLight = LLight;
+          if (RLight == lastRLight) RLight = lgDef; else lastRLight = RLight;
+          if (LLight == lgDef && RLight == lgDef) return;
+          console.log("setCobLevel:", LLight, RLight);
+          if (ThePortal.readyState === WebSocket.OPEN) {
+            setCobBuff[2] = LLight & 0xFF; setCobBuff[3] = (LLight >> 8) & 0xFF;
+            setCobBuff[4] = RLight & 0xFF; setCobBuff[5] = (RLight >> 8) & 0xFF;
+            ThePortal.send(setCobBuff); }
+        } catch (error) {
+          console.log("setCobLevel Error:", error); }
+      }
+
+      function sendCbxState(cmd, state) {
+        try {
+          if (ThePortal.readyState === WebSocket.OPEN) {
+            const buffer = new Uint8Array(3);
+            buffer[0] = cmd & 0xFF; buffer[1] = (cmd >> 8) & 0xFF;
+            buffer[2] = state ? 1 : 0;
+            ThePortal.send(buffer); }
+        } catch (error) {
+          console.log("sendCbxState Error:", error); }
+      }
+
+      function onSliderLCChange(value, justGUI) {
+        if (cbxBoth.checked) { sliderRC.setValue(value); RSwitch.checked = sliderRC.isMax(); }
+        LSwitch.checked = sliderLC.isMax();
+        if (!justGUI)
+          sendCobLight(value, sliderRC.getValue());
+      }
+
+      function onSliderRCChange(value, justGUI) {
+        if (cbxBoth.checked) { sliderLC.setValue(value); LSwitch.checked = sliderLC.isMax(); }
+        RSwitch.checked = sliderRC.isMax();
+        if (!justGUI)
+          sendCobLight(sliderLC.getValue(), value);
+      }
+
+      function onCbxBothChanged() {
+        triggerHapticFeedback();
+        if (cbxBoth.checked) sliderLC.applyChanges();
+        sendCbxState(cmdCbxBoth, cbxBoth.checked);
+      }
+
+      function onCbxFineChanged() {
+        triggerHapticFeedback();
+        if (cbxFine.checked){
+          sliderLC.setStep(1); sliderRC.setStep(1);
+          sliderLC.applyChanges(); sliderRC.applyChanges();
+        } else {
+          sliderLC.setStep(lightStep); sliderRC.setStep(lightStep);
+          sliderLC.applyChanges(); sliderRC.applyChanges();
+        }
+        sendCbxState(cmdCbxFine, cbxFine.checked);
+      }
+
+      function onLSwitchChanged() {
+        triggerHapticFeedback();
+        if (cbxBoth.checked) RSwitch.checked = LSwitch.checked;
+        if (LSwitch.checked) sliderLC.setToMax(); else sliderLC.setToMin();
+        sliderLC.applyChanges();
+      }
+
+      function onRSwitchChanged() {
+        triggerHapticFeedback();
+        if (cbxBoth.checked) LSwitch.checked = RSwitch.checked;
+        if (RSwitch.checked) sliderRC.setToMax(); else sliderRC.setToMin();
+        sliderRC.applyChanges();
+      }
+
+      const st_val = cbxFine.checked ? 1 : lightStep;
+      const sliderLC = new MobileSlider('left_slide', 'left_val',
+        {min: minLight, max: maxLight, initVal: minLight, step: st_val, onChange: onSliderLCChange});
+      const sliderRC = new MobileSlider('right_slide', 'right_val',
+        {min: minLight, max: maxLight, initVal: minLight, step: st_val, onChange: onSliderRCChange});
+
+
+      //---------- Automatic Control ---------------------------------------------
+
+      let EditMode = false, acceptLAuto = true;
+
+      function getSelMotionTrigger() {
+        const sel = document.querySelector("#auto-ctrl .option-selector .option.selected");
+        return sel ? parseInt(sel.dataset.value) : null;
+      }
+
+      function enterAutoEdit() {
+        acceptLAuto = false;
+        if (EditMode) return;
+        EditMode = true;
+        document.getElementById("auto-btns").classList.remove("hide");
+      }
+
+      function exitAutoEdit() {
+        if (!EditMode) return;
+        EditMode = false;
+        clearAutoInputStat();
+        document.getElementById("auto-btns").classList.add("hide");
+      }
+
+      function clearAutoInputStat() {
+        document.querySelectorAll("#auto-ctrl .cool-input input")
+          .forEach(input => input.classList.remove("invalid") );        
+      }
+
+      function isValidNumber(inStr, inMin, inMax, isFloat, isNeg) {
+        const sign    = isNeg   ? "-?" : "";
+        const decimal = isFloat ? "(\\.\\d+)?" : "";
+        const regex   = new RegExp(`^${sign}\\d+${decimal}$`);
+        if (!regex.test(inStr)) return false;
+        const val = parseFloat(inStr);
+        return !isNaN(val) && (val >= inMin) && (val <= inMax);
+      }      
+
+      function validateRange(minInput, maxInput, minRange, maxRange, minEdit, isFloat, isEmptyOk) {
+        let isMaxValid = isValidNumber(maxInput.value, minRange, maxRange, isFloat, false);
+        let isMinValid = isValidNumber(minInput.value, minRange, maxRange, isFloat, false);
+        if (isMaxValid && isMinValid)
+          if (parseFloat(maxInput.value) <= parseFloat(minInput.value))
+            if (minEdit) isMinValid = false; else isMaxValid = false; 
+        isMaxValid ||= (isEmptyOk && maxInput.value === "");
+        isMinValid ||= (isEmptyOk && minInput.value === "");
+        if (isMaxValid) maxInput.classList.remove("invalid"); else maxInput.classList.add("invalid");
+        if (isMinValid) minInput.classList.remove("invalid"); else minInput.classList.add("invalid");
+        return isMaxValid && isMinValid;
+      }
+
+      function validateInput(theInput, minRange, maxRange, isFloat, isEmptyOk) {
+        const isValid = (isEmptyOk && theInput.value === "") || 
+          isValidNumber(theInput.value, minRange, maxRange, isFloat, false);
+        if (isValid) theInput.classList.remove("invalid"); else theInput.classList.add("invalid");
+        return isValid;
+      }
+
+      function evaluateAutoLight(event) {
+        const isEmptyOk = (event !== null);
+        let result = true, res = true;
+        if (!event || event.target.id === inAmbOn.id || event.target.id === inAmbOff.id) {
+          res = validateRange(inAmbOn, inAmbOff, 0, maxLightLux, event?.target.id === inAmbOn.id, false, isEmptyOk);
+          result &&= res; }
+        if (!event || event.target.id === inLLLDim.id || event.target.id === inLLLMax.id) {
+          res = validateRange(inLLLDim, inLLLMax, minLight/10, maxLight/10, event?.target.id === inLLLDim.id, true, isEmptyOk);
+          result &&= res; }
+        if (!event || event.target.id === inRLLDim.id || event.target.id === inRLLMax.id) {
+          res = validateRange(inRLLDim, inRLLMax, minLight/10, maxLight/10, event?.target.id === inRLLDim.id, true, isEmptyOk);
+          result &&= res; }
+        if (!event || event.target.id === inTransRise.id) {
+          res = validateInput(inTransRise, 0, maxTrRise, true, isEmptyOk);
+          result &&= res; }
+        if (!event || event.target.id === inTransFall.id) {
+          res = validateInput(inTransFall, 0, maxTrFall, true, isEmptyOk);
+          result &&= res; }
+        if (!event || event.target.id === inNoMove.id) {
+          res = validateInput(inNoMove, minNoMove, maxNoMove, false, isEmptyOk);
+          result &&= res; }
+        return result;
+      }
+
+      function onAutoApply() {
+        triggerHapticFeedback();
+        if (!evaluateAutoLight(null)) 
+          { showError("Invalid input parameters."); return; }
+        const Data = new BinaryWriter(bsCfgLAuto);
+        Data.writeUint16(cmdCfgLAuto);
+        Data.writeBool(cbxAuto.checked);
+        Data.writeUint32(parseInt(inAmbOn.value)); Data.writeUint32(parseInt(inAmbOff.value));
+        Data.writeUint16(Math.trunc(parseFloat(inLLLMax.value)*10)); 
+        Data.writeUint16(Math.trunc(parseFloat(inLLLDim.value)*10));
+        Data.writeUint16(Math.trunc(parseFloat(inRLLMax.value)*10)); 
+        Data.writeUint16(Math.trunc(parseFloat(inRLLDim.value)*10));
+        Data.writeFloat32(parseFloat(inTransRise.value)); Data.writeFloat32(parseFloat(inTransFall.value));
+        Data.writeUint8(getSelMotionTrigger());
+        Data.writeUint16(parseInt(inNoMove.value));
+        if (Data.hasError()) console.error("BinaryWriter overflow !");
+          else { acceptLAuto = true; ThePortal.send(Data.toUint8Array()); }
+      }
+
+      function onCbxAutoChanged() {
+        triggerHapticFeedback();
+        sendCbxState(cmdCbxAuto, cbxAuto.checked);
+      }
+
+      //---------- Option Selector -----------------------------------------------
+
+      let motion = null;
+
+      function setOption(groupName, value) {
+        const container = document.querySelector(`.option-selector[data-group="${groupName}"]`);
+        if (!container) return;
+        const option = container.querySelector(`.option[data-value="${value}"]`);
+        if (!option) return;
+        container.querySelectorAll('.option')
+          .forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        if (groupName === "motion") motion = value;
+      }
+
+      document.querySelectorAll('.option-selector').forEach(container => {
+        const options = container.querySelectorAll('.option');
+        options.forEach(option => {
+          option.addEventListener('click', () => {
+            options.forEach(o => o.classList.remove('selected'));
+            option.classList.add('selected');
+            triggerHapticFeedback();
+            if (container.dataset.group === "motion") {
+              const value = option.dataset.value;
+              if ( motion !== value) { motion = value; enterAutoEdit(); }
+      } }); }); });
+
+
+      //-------- HTML Handlers ----------------------------------------------------------------
+
+      document.querySelectorAll('.checkbox-wrapper-12 .cbx input[type="checkbox"]').forEach(cb => {
+        cb.classList.add('no-animate');
+        cb.addEventListener('change', () => { cb.classList.remove('no-animate'); }, { once: true });
+      });
+
+      cbxBoth.addEventListener("change", onCbxBothChanged);
+      cbxFine.addEventListener("change", onCbxFineChanged);
+      LSwitch.addEventListener("change", onLSwitchChanged);
+      RSwitch.addEventListener("change", onRSwitchChanged);
+      cbxAuto.addEventListener("change", onCbxAutoChanged);
+      cbxStat.addEventListener("change", onCbxStatChanged);
+
+      document.querySelectorAll(".main-panel .cool-input input").forEach(input => 
+        { input.addEventListener("input", enterAutoEdit); input.addEventListener("input", evaluateAutoLight) } );
+        
+      bAutoApply.addEventListener('click', onAutoApply); 
+      bAutoCancel.addEventListener('click', () => { acceptLAuto = true; SendCommandCode(cmdCfgLAuto); }); 
+
+      document.getElementById('btn_restart').addEventListener('click', () => SendCommandCode(cmdRestart));
+      document.getElementById('btn_validate').addEventListener('click', () => SendCommandCode(cmdValidate));
+      document.getElementById('btn_rollback').addEventListener('click', () => SendCommandCode(cmdRollback));
+      btnLogToggle.addEventListener('click', () => { 
+        triggerHapticFeedback(); debugDiv.classList.toggle('hide'); setupDebugLog(); });
+      document.getElementById('btn_start').addEventListener('click', () => SendCommandCode(cmdOtaStart));
+      document.getElementById('btn_stop').addEventListener('click', () => SendCommandCode(cmdOtaStop));
+      document.getElementById('btn_logsave').addEventListener('click', logSave);
+      document.getElementById('btn_wlog').addEventListener('click', () => SendCommandCode(cmdResetWLog));
+      document.getElementById('btn_logclr').addEventListener('click', logClear);
+
+      if (isMobileDevice()) {
+        bAutoApply.classList.add("mobil");
+        document.getElementById('txt_apply').classList.add("mobil");
+        bAutoCancel.classList.add("mobil");
+        document.getElementById('txt_cancel').classList.add("mobil");
+
+        document.getElementById('btn_restart').classList.add("mobil");
+        document.getElementById('txt_restart').classList.add("mobil");
+        document.getElementById('btn_validate').classList.add("mobil");
+        document.getElementById('txt_validate').classList.add("mobil");
+        document.getElementById('btn_rollback').classList.add("mobil");
+        document.getElementById('txt_rollback').classList.add("mobil");
+        btnLogToggle.classList.add("mobil");
+        txtLogToggle.classList.add("mobil");
+        document.getElementById('btn_start').classList.add("mobil");
+        document.getElementById('txt_start').classList.add("mobil");
+        document.getElementById('btn_stop').classList.add("mobil");
+        document.getElementById('txt_stop').classList.add("mobil");
+        document.getElementById('btn_logsave').classList.add("mobil");
+        document.getElementById('txt_logsave').classList.add("mobil");
+        document.getElementById('btn_wlog').classList.add("mobil");
+        document.getElementById('txt_wlog').classList.add("mobil");
+        document.getElementById('btn_logclr').classList.add("mobil");
+        document.getElementById('txt_logclr').classList.add("mobil");
+      }
+
+      //---------------------------------------------------------------------------
+      
+      const cbxVal = localStorage.getItem("cbxStat");
+      if (cbxVal !== null) cbxStat.checked = (cbxVal === "true");
+
+      SetDebugLog(false);
+      ThePortal.open();
+
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </body>
+</html>
