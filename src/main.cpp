@@ -1,5 +1,5 @@
 
-//----------------- Smart Light v1.0.0 ------------------#
+//----------------- Smart Light v1.1.0 ------------------#
 //                                                       #
 //   Created by: Marus Alexander (Romania/Europe)        #
 //   Contact and bug report: marus.gradinaru@gmail.com   #
@@ -16,7 +16,7 @@
 // Use "include\credentials_template.h" to create your "credentials.h"
 #include "credentials.h"
 
-static constexpr char firm_ver[] = "v1.0.0"; 
+static constexpr char firm_ver[] = "v1.1.0"; 
 
 // Module pin configuration (GPIO)
 
@@ -48,12 +48,12 @@ static constexpr char firm_ver[] = "v1.0.0";
 
 struct AutoConfig {
   bool enabled = false;
-  uint32_t trgAmbientOn = 100, trgAmbientOff = 500;  // lux
-  uint16_t LLedMax = 1000, LLedDim = 1;  // light range
-  uint16_t RLedMax = 1000, RLedDim = 1;  // light range
-  float trTimeRise = 0.5f, trTimeFall = 60.0f;  // seconds
+  uint32_t trgAmbientOn = 4, trgAmbientOff = 5;  // lux
+  uint16_t LLedMax = 1000, LLedDim = 400;  // light range
+  uint16_t RLedMax = 1000, RLedDim = 400;  // light range
+  float trTimeRise = 0.5f, trTimeFall = 20.0f;  // seconds
   uint8_t trgMotion = 1;  // 0: None, 1: Single, 2: Dual
-  uint16_t noMoveOff = 180;  // seconds  (3 min)
+  uint16_t noMoveOff = 120;  // seconds  (2 min)
 };
 struct ApplicationData {
   bool cbxBoth = false, cbxFine = true;
@@ -63,11 +63,13 @@ struct ApplicationData {
 
 // ----- Include Section ------------------------------------
 
+// These libraries keep their own licenses
 #include <LittleFS.h>
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
 #include <SparkFun_VEML7700_Arduino_Library.h>
 
+// My own libraries are under "Marus Non-Commercial License v1.0"
 #include <DefaultOTA.h>
 #include <SmartLogger.h>
 #include <I2CDevices.h>
@@ -116,7 +118,7 @@ class CobLamp {
       if (!isActive) return;
       if (hLightAdjTask) {
         if (lightQueue) {                                              // signal task to end gracefully
-          LightAdjRequest req; req.fadeTime = -1.0f;  // shutdown cmd
+          LightAdjRequest req{}; req.fadeTime = -1.0f;  // shutdown cmd
           xQueueSend(lightQueue, &req, pdMS_TO_TICKS(2000));           // send shutdown request
           for (int i = 0; i < 200 && hLightAdjTask; i++) delay(10); }  // give it 2s to terminate
         if (hLightAdjTask) 
@@ -129,16 +131,19 @@ class CobLamp {
     inline bool isMinStep() { return _lastLLight == lgOff; }
     inline bool isMaxStep() { return _lastLLight == _maxLight; }
 
-    void setLights(uint16_t LLight = lgDef, uint16_t RLight = lgDef, uint32_t clientId = 0, float fadeTime = 0.0f) { 
+    void setLights(uint16_t LLight = lgDef, uint16_t RLight = lgDef, uint32_t clientId = 0, float fadeTime = 0.0f, 
+        uint16_t ackId = 0, QueueHandle_t ackQueue = nullptr) { 
       if (!isActive) return;
       LLight = extractLight(LLight); RLight = extractLight(RLight); fadeTime *= 1000;
       if (LLight != lgDef && LLight > 0) LLight = constrain(LLight, _minLight, _maxLight);
       if (RLight != lgDef && RLight > 0) RLight = constrain(RLight, _minLight, _maxLight);
       if (LLight != lgDef || RLight != lgDef) {
-        LightAdjRequest req;
+        LightAdjRequest req{};
         req.clientID = clientId;
         req.LLight = LLight; req.RLight = RLight;
         req.fadeTime = fadeTime;
+        req.ackId = ackId;
+        req.ackQueue = ackQueue;
         xQueueSend(lightQueue, &req, pdMS_TO_TICKS(5));
       }
     }
@@ -162,6 +167,8 @@ class CobLamp {
     struct LightAdjRequest {
       uint32_t clientID;        // request user ID 
       uint16_t LLight, RLight;  // target light units
+      uint16_t ackId;            // custom user command ID, returned to acknowledge the command
+      QueueHandle_t ackQueue;   // custom user queue handle, where to send the ackId
       float fadeTime;           // seconds
     };
 
@@ -298,6 +305,8 @@ class CobLamp {
               //PrintFLn("[LAMP] R step amount: %f", RFade.amount);
             }
           }
+          if (req.ackId && req.ackQueue)
+            xQueueSend(req.ackQueue, &req.ackId, pdMS_TO_TICKS(10));
           timeout = activeTimeout;
         }
 
@@ -351,7 +360,7 @@ class LampCtrl {
       _gpioDP = gpioDP; _gpioDN = gpioDN; 
       _cfgPtr = config; _mutex = recursiveCfgMutex; 
       _pirCallback = pirCallback; _moveDetCallback = moveDetCallback;
-      autoQueue = xQueueCreate(8, sizeof(uint8_t)); 
+      autoQueue = xQueueCreate(16, sizeof(uint16_t)); 
       if (!autoQueue) return false;
       TaskHandle_t handle;  
       BaseType_t taskCreated = xTaskCreatePinnedToCore(AutoCtrlTask, "AutoCtrlTask",
@@ -369,7 +378,8 @@ class LampCtrl {
       if (!isActive) return;
       detachInterrupt(_gpioDP); detachInterrupt(_gpioDN);
       if (hAutoCtrlTask) {
-        xQueueSend(autoQueue, &cmdShdown, pdMS_TO_TICKS(2000));                       // signal task to end gracefully
+        uint16_t cmd16 = cmdShdown;
+        xQueueSend(autoQueue, &cmd16, pdMS_TO_TICKS(2000));                           // signal task to end gracefully
         for (int i = 0; i < 200 && hAutoCtrlTask; i++) delay(10); }                   // give it 2s to terminate
         if (hAutoCtrlTask) { vTaskDelete(hAutoCtrlTask); hAutoCtrlTask = nullptr; }   // kill it if it refuse
       vQueueDelete(autoQueue); autoQueue = nullptr;
@@ -378,19 +388,35 @@ class LampCtrl {
   
     bool update() {
       if (!isActive) return false;
-      return (xQueueSend(autoQueue, &cmdUpdate, pdMS_TO_TICKS(2000)) == pdTRUE);
+      uint16_t cmd16 = cmdUpdate;
+      return (xQueueSend(autoQueue, &cmd16, pdMS_TO_TICKS(2000)) == pdTRUE);
     }
 
   private:  // ---------------------------------------------
 
-    static constexpr uint8_t cmdShdown = 0xFF;
-    static constexpr uint8_t cmdUpdate = 0xFD;
-    static constexpr uint8_t reqRes    = 0xF0;
+    enum AmbAction {setNone, setDaytime, setNight};
+    enum AmbState  {ambUnknown, ambEnabled, ambDisabled, ambEnbPend, ambDisPend};
+    enum PirState  {pirDimPend, pirActPend, pirDimmed, pirActive};
+
+    static constexpr uint8_t cmdPowerOn = 0xFF;      // not realy a command; signal PoweOn state
+    static constexpr uint8_t cmdShdown  = 0xFE;      // shutdown command
+    static constexpr uint8_t cmdUpdate  = 0xFD;      // configuration has changed; read it again
+    static constexpr uint8_t ackFadeU   = 0xF3;      // acknowledge: "Auto Light: Fade UP" command
+    static constexpr uint8_t ackFadeD   = 0xF2;      // acknowledge: "Auto Light: Fade DOWN" command
+    static constexpr uint8_t ackSwitchU = 0xF1;      // acknowledge: "Auto Light: Switch UP" command
+    static constexpr uint8_t ackSwitchD = 0xF0;      // acknowledge: "Auto Light: Switch DOWN" command
+    static constexpr uint8_t reqRes     = 0xF0;      // all request with value >= reqRes are reserved 
 
     static constexpr float maxLux = 140000.0f;
     static constexpr uint32_t timeAmbCheck = 10000;  // ms
     static constexpr uint32_t timeMovement = 3000;   // ms
- 
+    static constexpr uint32_t timeLUR      = 900;    // ms
+    static constexpr uint32_t timeDMR      = 900;    // ms
+
+    static inline uint16_t makeReq(uint8_t cmd, uint8_t gen = 0) { return ((uint16_t)gen << 8) | cmd; }
+    static inline uint8_t getReqCmd(uint16_t req) { return req & 0xFF; }
+    static inline uint8_t getAckGen(uint16_t req) { return req >> 8; }
+
     bool isActive = false; 
     inline static uint8_t warmup = 0;
     inline static QueueHandle_t DRAM_ATTR autoQueue = nullptr;
@@ -423,93 +449,137 @@ class LampCtrl {
         toAmbient   = pdMS_TO_TICKS(timeAmbCheck+1),  // ms - when we have no movement and lights are dimmed
         toStopped   = portMAX_DELAY;        // no timeout - when no special timers are needed
 
-      AutoConfig cfg; TickType_t timeout; uint8_t req; 
-      uint32_t ambTimer, dimTimer, dim_ms, lastDP = 0, lastDN = 0; 
-      bool isReq, ambEn, init = true, movement = false;
+      AutoConfig cfg; TickType_t timeout; uint32_t now;
 
-      bool updNeeded = true;
+      AmbState ambState = ambUnknown; // tells if the ambient light sensor enables the PIR to control the lights (night), or keep them off (daytime)
+      uint32_t ambTimer;
+
+      PirState pirState = pirDimmed;      // tells if the PIR sensor has dimmed the lights (Fade Down), or turned them ON (Fade Up) 
+      uint32_t dimTimer = 0;              // 0 = stopped, !0 = started with "now" timestamp, after the movement stops
+      uint32_t dim_ms, lastDP = 0, lastDN = 0; 
+      bool movement = false;              // do we have movement now ? 
+      bool switchUpActive;                // tells if the Switch Up command was sent for Ative or Dimmed state 
+      uint32_t lastLUR = 0, lastDMR = 0;  // last timestamp of Light Up retry and last Dimming retry 
+
+      bool isReq = true; uint8_t cfgGen = 0, ackGen = 0; uint16_t req;
+      uint8_t reqCmd = cmdPowerOn;        // signal the intitial PowerOn stage
       while (true) {
 
-        //--- Update config if needed ---
-        if (updNeeded) {
+        //--- Read config at: power ON / update request ---
+        if (isReq && (reqCmd == cmdPowerOn || reqCmd == cmdUpdate)) {
           if (xSemaphoreTakeRecursive(_mutex, portMAX_DELAY) != pdTRUE) return;
           cfg = *_cfgPtr; xSemaphoreGiveRecursive(_mutex);
-          if (!init) PrintLn("[AUTOCTRL] Config updated.");
-            else if (!cfg.enabled) { lamp.setLights(lgOff, lgOff, 0, 1); init = false; }
-          ambEn = false; ambTimer = 0; dimTimer = 0; dim_ms = cfg.noMoveOff * 1000;
-          updNeeded = false;
+          if (reqCmd == cmdUpdate) PrintLn("[AUTOCTRL] Config updated.");     // In Update  : Manual Mode is handled by external code
+            else if (!cfg.enabled) lamp.setLights(lgOff, lgOff, 0, 1);        // In PowerOn : Manual Mode always starts with lights OFF
+          ambTimer = 0; ambState = ambUnknown;  // set unknown state, for Auto Mode; the following block will reinit the state  
+          dimTimer = 0; dim_ms = cfg.noMoveOff * 1000; pirState = pirDimmed; 
+          lastLUR = 0; lastDMR = 0; cfgGen++; if (cfgGen == 0) cfgGen = 1;
         }
 
-        //--- Ambient Light check ---
-        if (cfg.enabled && (!ambTimer || millis() - ambTimer >= timeAmbCheck)) {  
-          float newAmb = ambient.getLux(); ambTimer = millis();
-          if (newAmb == kVEML7700ValueError) newAmb = maxLux;
-          if (ambEn) { 
-            if (newAmb >= cfg.trgAmbientOff) { 
-              ambEn = false; 
-              lamp.setLights(lgOff, lgOff, 0, 1); 
-              PrintLn("[AUTOCTRL] Ambient light: daytime"); } 
-          } else { 
-            if (newAmb <= cfg.trgAmbientOn) {
-              ambEn = true; init = false;
-              if (movement || cfg.trgMotion == 0) lamp.setLights(cfg.LLedMax, cfg.RLedMax, 0, cfg.trTimeRise);
-                else lamp.setLights(cfg.LLedDim, cfg.RLedDim, 0, cfg.trTimeRise);
-              PrintLn("[AUTOCTRL] Ambient light: night time");  
-            } else if (init) { lamp.setLights(lgOff, lgOff, 0, 1); init = false; }
-        }}
+        //--- Ambient Light check in Auto Mode ---
+        if (cfg.enabled && (!ambTimer || millis() - ambTimer >= timeAmbCheck)) { 
+          ambTimer = millis(); AmbAction ambAction = setNone;
+          float newAmb = ambient.getLux(); if (newAmb == kVEML7700ValueError) newAmb = maxLux;  
+          switch (ambState) {
+            case ambUnknown: {
+              float trgMidLevel = (float)cfg.trgAmbientOn + ((float)cfg.trgAmbientOff - (float)cfg.trgAmbientOn) / 2;
+              ambAction = newAmb >= trgMidLevel ? setDaytime : setNight; break; }
+            case ambEnabled : if (newAmb >= cfg.trgAmbientOff) ambAction = setDaytime; break;
+            case ambDisabled: if (newAmb <= cfg.trgAmbientOn)  ambAction = setNight; break;
+            case ambEnbPend : ambAction = newAmb >= cfg.trgAmbientOff ? setDaytime : setNight; break;
+            case ambDisPend : ambAction = newAmb <= cfg.trgAmbientOn  ? setNight : setDaytime; break;
+          }
+          switch (ambAction) {
+            case setDaytime:
+              ambState = ambDisPend; dimTimer = 0;                        // Auto Light: Switch DOWN !
+              lamp.setLights(lgOff, lgOff, 0, 1, makeReq(ackSwitchD, cfgGen), autoQueue); 
+              PrintLn("[AUTOCTRL] Ambient light: daytime"); break;
+            case setNight:
+              ambState = ambEnbPend; uint16_t LL, RL;                     // Auto Light: Switch UP !
+              switchUpActive = movement || cfg.trgMotion == 0;
+              if (switchUpActive) { LL = cfg.LLedMax; RL = cfg.RLedMax; } else { LL =cfg.LLedDim; RL = cfg.RLedDim; } 
+              lamp.setLights(LL, RL, 0, cfg.trTimeRise, makeReq(ackSwitchU, cfgGen), autoQueue);
+              PrintLn("[AUTOCTRL] Ambient light: night time");            
+          }
+        }
 
-        //--- Handle dimming ---
-        if (dimTimer && millis() - dimTimer >= dim_ms) {
+        now = millis();
+        //--- Handle dimming and retry ---
+        if (ambState == ambEnabled && dimTimer && now - dimTimer >= dim_ms && now - lastDMR >= timeDMR) {
           PrintLn("[AUTOCTRL] Start dimming.");
-          lamp.setLights(cfg.LLedDim, cfg.RLedDim, 0, cfg.trTimeFall);
-          dimTimer = 0;
+          pirState = pirDimPend; lastDMR = now;                           // Auto Light: Fade DOWN !
+          lamp.setLights(cfg.LLedDim, cfg.RLedDim, 0, cfg.trTimeFall, makeReq(ackFadeD, cfgGen), autoQueue);
+        }
+        //--- Handle light up retry ---
+        if (ambState == ambEnabled && movement == true && pirState == pirActPend && now - lastLUR >= timeLUR) {  
+          lastLUR = now;                                                  // Auto Light: Fade UP !  
+          lamp.setLights(cfg.LLedMax, cfg.RLedMax, 0, cfg.trTimeRise, makeReq(ackFadeU, cfgGen), autoQueue); 
         }
 
         //--- Evaluate timeout and wait for requests ---
         if (movement) timeout = toPirActive; else if (dimTimer) timeout = toDimWait;
           else if (cfg.enabled) timeout = toAmbient; else timeout = toStopped;
         isReq = (xQueueReceive(autoQueue, &req, timeout) == pdTRUE);
-        if (isReq && req == cmdShdown) break;
+        if (!isReq) { reqCmd = 0; ackGen = 0; } else {
+          reqCmd = getReqCmd(req); ackGen = getAckGen(req);
+          if (reqCmd == cmdShdown) break;
+        }
 
         //--- Handle movement stopped ---
         if (movement) {
-          uint32_t now = millis();
-          bool dpSeen = (now - lastDP <= timeMovement);
-          bool dnSeen = (now - lastDN <= timeMovement);
+          now = millis();
+          bool dpSeen = lastDP && (now - lastDP <= timeMovement);
+          bool dnSeen = lastDN && (now - lastDN <= timeMovement);
           bool newMove = (cfg.trgMotion == 1) ? (dpSeen || dnSeen) : (dpSeen && dnSeen);
           if (!newMove) {
             movement = false;
             PrintLn("[AUTOCTRL] Movement stopped.");
             if (_moveDetCallback) _moveDetCallback(movement);
-            if (ambEn) dimTimer = now;
+            if (ambState == ambEnabled || ambState == ambEnbPend) { dimTimer = now; lastDMR = 0; }
         }}
 
         if (!isReq) continue;
 
         //--- PIR Detection requests ---
-        if (req < reqRes) {  
-          if (_pirCallback) _pirCallback(req);
-          if (!(req == pirDP_ON || req == pirDN_ON) ||
+        if (reqCmd < reqRes) {  
+          if (_pirCallback) _pirCallback(reqCmd);
+          if (!(reqCmd == pirDP_ON || reqCmd == pirDN_ON) ||
             cfg.trgMotion == 0 || cfg.trgMotion > 2) continue;
           if (warmup != 1)
             if (millis() > 60000) warmup = 1; else continue;
 
-          uint32_t now = millis();
-          if (req == pirDP_ON) lastDP = now;
-          if (req == pirDN_ON) lastDN = now;
-          bool dpSeen = (now - lastDP <= timeMovement);
-          bool dnSeen = (now - lastDN <= timeMovement);
+          now = millis();
+          if (reqCmd == pirDP_ON) lastDP = now;
+          if (reqCmd == pirDN_ON) lastDN = now;
+          bool dpSeen = lastDP && (now - lastDP <= timeMovement);
+          bool dnSeen = lastDN && (now - lastDN <= timeMovement);
           bool newMove = (cfg.trgMotion == 1) ? (dpSeen || dnSeen) : (dpSeen && dnSeen);
 
           if (!movement && newMove) {
             movement = true; dimTimer = 0;
             PrintLn("[AUTOCTRL] Movement detected !");
             if (_moveDetCallback) _moveDetCallback(movement);
-            if (ambEn) lamp.setLights(cfg.LLedMax, cfg.RLedMax, 0, cfg.trTimeRise);
+            if (ambState == ambEnabled || ambState == ambEnbPend) {
+              pirState = pirActPend; lastLUR = 0;
+              if (ambState == ambEnabled) {
+                lastLUR = millis();                                       // Auto Light: Fade UP !
+                lamp.setLights(cfg.LLedMax, cfg.RLedMax, 0, cfg.trTimeRise, makeReq(ackFadeU, cfgGen), autoQueue); 
+            }}   
         }} 
           
         //--- Config Update request ---
-        else if (req == cmdUpdate) updNeeded = true;
+        else if (reqCmd == cmdUpdate) continue;
+
+        //--- Command acknowledgements ---
+        else if (cfg.enabled && ackGen == cfgGen) {
+          if (reqCmd == ackSwitchD && ambState == ambDisPend) ambState = ambDisabled;
+          else if (reqCmd == ackSwitchU && ambState == ambEnbPend) {
+            ambState = ambEnabled;
+            if (switchUpActive) { pirState = movement ? pirActive : pirDimPend; } 
+              else { pirState = movement ? pirActPend : pirDimmed; } }
+          else if (reqCmd == ackFadeD && pirState == pirDimPend) { pirState = pirDimmed; dimTimer = 0; }
+          else if (reqCmd == ackFadeU && pirState == pirActPend) pirState = pirActive; 
+        }
     }}   
 
     // ----- Static ISR section -----
@@ -524,12 +594,12 @@ uint8_t DRAM_ATTR LampCtrl::_gpioDP = 0;
 uint8_t DRAM_ATTR LampCtrl::_gpioDN = 0;
 
 void ARDUINO_ISR_ATTR LampCtrl::onPirDP(void) {
-  uint8_t cmdCode = (digitalRead(_gpioDP) == LOW) ? _gpioDP : _gpioDP | 0x80;
+  uint16_t cmdCode = (digitalRead(_gpioDP) == LOW) ? _gpioDP : _gpioDP | 0x80;
   xQueueSendFromISR(autoQueue, &cmdCode, nullptr);
 }
 
 void ARDUINO_ISR_ATTR LampCtrl::onPirDN(void) { 
-  uint8_t cmdCode = (digitalRead(_gpioDN) == LOW) ? _gpioDN | 0x80 : _gpioDN;
+  uint16_t cmdCode = (digitalRead(_gpioDN) == LOW) ? _gpioDN | 0x80 : _gpioDN;
   xQueueSendFromISR(autoQueue, &cmdCode, nullptr);
 }    
 
@@ -575,7 +645,12 @@ static constexpr uint8_t btnPins[3] = { BTN_R, BTN_G, BTN_B };
 static constexpr int scMax = 150;
 volatile int statCount = 0; 
 
-bool usingWiFi = false;
+static constexpr uint32_t wifiPendingTimeout = 60UL * 60UL * 1000UL;   // wait 60 minutes for WiFi to become available
+enum WiFiState {wifiDisabled, wifiPending, wifiEnabled};
+WiFiState wifiState = wifiDisabled;
+uint32_t wifiPendingStart = 0;
+bool wifiServStarted = false;
+
 struct ClientInfo { uint32_t id; bool wantsStatus; };
 ClientInfo PortalClients[DEFAULT_MAX_WS_CLIENTS];
 StaticSemaphore_t mutexBuffer;
@@ -666,7 +741,7 @@ void updateBtnLeds(bool autoMode) {
 }
 
 void bcastCbxAuto(bool autoMode, uint32_t clientId = 0) {
-  if (!usingWiFi || !TakePortal(1000)) return;
+  if (wifiState != wifiEnabled || !DefaultOTA.wifiAvail() || !TakePortal(1000)) return;
   uint8_t buff[3];
   buff[0] = cmdCbxAuto & 0xFF; buff[1] = cmdCbxAuto >> 8;
   buff[2] = (uint8_t)autoMode;
@@ -819,7 +894,7 @@ bool sendSysStat(uint32_t clientId = 0) {
 // executed in Lamp thread context
 void onLightsChanged(uint16_t LLight, uint32_t LCID, uint16_t RLight, uint32_t RCID) {
   updateBtnLeds(AppData.AutoCfg.enabled);
-  if (!usingWiFi || !TakePortal(5)) return;
+  if (wifiState != wifiEnabled || !DefaultOTA.wifiAvail() || !TakePortal(5)) return;
   uint8_t Buff[6]; put16(Buff, 0, cmdSetCobs);
   for (int i = 0; i < DEFAULT_MAX_WS_CLIENTS; i++) {
     uint32_t id = PortalClients[i].id; if (!id) continue;
@@ -834,7 +909,7 @@ void onLightsChanged(uint16_t LLight, uint32_t LCID, uint16_t RLight, uint32_t R
 
 // executed in AutoCtrl thread context
 void onPirDetect(uint8_t event) {
-  if (!usingWiFi || !TakePortal(5)) return;
+  if (wifiState != wifiEnabled || !DefaultOTA.wifiAvail() || !TakePortal(5)) return;
   uint8_t data[3] = {cmdPirEvt & 0xFF, cmdPirEvt >> 8, event};
   ThePortal.binaryAll(data, sizeof(data));
   GivePortal();
@@ -847,6 +922,7 @@ void onPortalEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
   switch(type) {
 
     case WS_EVT_CONNECT: {
+      if (wifiState != wifiEnabled) { client->close(); break; }
       if (!TakePortal()) { client->close(); break; }
       int8_t idx = findFreeSlot();
       if (idx >= 0) {
@@ -966,6 +1042,38 @@ void onPortalEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
 }
 
 
+// ----- WiFi Services ----------------------------------
+
+void killWiFi() {
+  wifiState = wifiDisabled;
+  if (wifiServStarted) {
+    xSemaphoreTakeRecursive(portalMutex, portMAX_DELAY);
+    for (int i = 0; i < DEFAULT_MAX_WS_CLIENTS; i++) 
+      { PortalClients[i].id = 0; PortalClients[i].wantsStatus = false; }
+    xSemaphoreGiveRecursive(portalMutex);
+    ThePortal.closeAll(); Server.end(); LittleFS.end(); 
+    wifiServStarted = false; }
+  DefaultOTA.stop(false);
+  WiFi.disconnect(true, false);
+  WiFi.mode(WIFI_OFF);  
+}
+
+bool startWiFiServices(bool wait = false) {
+  if (wifiServStarted) return true;
+  if (wifiState == wifiDisabled || !DefaultOTA.wifiAvail()) return false;
+  Print("[SETUP] Mouning file system \"LittleFS\"..."); 
+  bool res = LittleFS.begin(true, "/LFS", 5, "littlefs"); PrintResult(res);
+  if (!res) { killWiFi(); return false; }
+  Print("[SETUP] Starting Web Server...");
+  for (int i = 0; i < DEFAULT_MAX_WS_CLIENTS; i++)
+    { PortalClients[i].id = 0; PortalClients[i].wantsStatus = false; }
+  Server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+  ThePortal.onEvent(onPortalEvent); Server.addHandler(&ThePortal);
+  Server.begin(); PrintDoneLn(); if (wait) delay(300);
+  wifiServStarted = true; wifiState = wifiEnabled; return true;
+}
+
+
 void setup() { // --------------------- MAIN PROGRAM SETUP -------------------------------------
 
   pinMode(BTN_R, INPUT_PULLUP);
@@ -982,7 +1090,7 @@ void setup() { // --------------------- MAIN PROGRAM SETUP ---------------------
   ledcAttachChannel(COB2_DIM, 39063, 11, LeftCh); ledcWriteChannel(LeftCh, 0);
     
   DefaultOTA.handleInit(wifi_ssid, wifi_pass, ota_pass, wlog_ip, wlog_port, firm_ver);
-  usingWiFi = (WiFi.status() == WL_CONNECTED);
+  wifiState = DefaultOTA.wifiAvail() ? wifiEnabled : wifiPending;
 
   Wire.begin(I2C0_SDA, I2C0_SCL, 100000);
   Wire1.begin(I2C1_SDA, I2C1_SCL, 100000);
@@ -1003,19 +1111,6 @@ void setup() { // --------------------- MAIN PROGRAM SETUP ---------------------
     BME280::SMP8, BME280::SMP8, BME280::SMP8); PrintResult(res);
   Print("[SETUP] Init light sensor...");
   res = LightSens.begin(); PrintResult(res);
-  
-  if (usingWiFi) {
-    Print("[SETUP] Mouning file system \"LittleFS\"..."); 
-    res = LittleFS.begin(true, "/LFS", 5, "littlefs"); PrintResult(res);
-    Print("[SETUP] Starting Web Server...");
-    for (int i = 0; i < DEFAULT_MAX_WS_CLIENTS; i++) {
-      PortalClients[i].id = 0;  // empty slot
-      PortalClients[i].wantsStatus = false; }
-    if (!res) PrintFailLn(); else {
-      Server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
-      ThePortal.onEvent(onPortalEvent); Server.addHandler(&ThePortal);
-      Server.begin(); PrintDoneLn(); }
-  }
 
   Print("[SETUP] Starting Lamp task...");
   res = Lamp.begin(LeftCh, RightCh, 1000, 446, 891, 10, onLightsChanged);
@@ -1030,6 +1125,7 @@ void setup() { // --------------------- MAIN PROGRAM SETUP ---------------------
   res = Buttons.begin(btnPins, 3, onButtonsEvent);
   PrintResult(res);
 
+  startWiFiServices();
   PrintLn("");
 }
 
@@ -1037,20 +1133,27 @@ void loop() { // --------------------- MAIN PROGRAM LOOP -----------------------
 
   static int clean_count = 0, lazy_count = 0;
 
-  if (!usingWiFi) { Settings.handleLoop(); delay(1000); return;}
-
-  DefaultOTA.handleLoop();
-
-  if (DefaultOTA.wifiAvail()) {
-    // handle WiFi dependent work
-    if (statCount >= scMax && !DefaultOTA.isActive()) { statCount = 0; handleStatusInfo(); }  // at 3000 ms 
+  if (wifiState == wifiDisabled) { 
+    Settings.handleLoop(); 
+    delay(1000); 
+  } else {
+    DefaultOTA.handleLoop();  // it can handle No-WiFi
+    if (DefaultOTA.wifiAvail()) {
+      wifiPendingStart = 0;  // WiFi is back, stop the timer
+      if (wifiState == wifiPending) startWiFiServices(true);  // if we started without WiFi
+      if (wifiState == wifiEnabled) {
+        // handle WiFi-dependent work
+        if (statCount >= scMax && !DefaultOTA.isActive()) { statCount = 0; handleStatusInfo(); }  // at 3000 ms 
+      }
+    } else {  // wifiUnavailable
+      if (!wifiPendingStart) wifiPendingStart = millis();  // WiFi just dropped, start the timer
+        else if (millis() - wifiPendingStart >= wifiPendingTimeout) killWiFi();
+    }
+    // handle non Wifi-dependent work 
+    if (wifiServStarted && clean_count >= 50) { clean_count = 0; ThePortal.cleanupClients(); }  // at 1000 ms
+    if (lazy_count >= 50)  { lazy_count = 0; Settings.handleLoop(); }  // at 1000 ms
+    delay(20); statCount = statCount+1; clean_count++; lazy_count++;
   }
-
-  // handle WiFi non-dependent work
-  if (clean_count >= 25) { clean_count = 0; ThePortal.cleanupClients(); }  // at 500 ms
-  if (lazy_count >= 50)  { lazy_count = 0; Settings.handleLoop(); }  // at 1000 ms
-
-  delay(20); statCount = statCount+1; clean_count++; lazy_count++;
 }
 
 void onShutdown() {  // ----------------------- MAIN PROGRAM END ----------------------------
